@@ -5,248 +5,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="jk-terminal: Linux systems, networking, infrastructure and evidence-based automation.">
-<title>jk-terminal | Systems &amp; infrastructure</title>
+<meta name="description" content="Two Linux labs by jk-terminal on OpenSSH access controls and log triage, with test results, source code and limits.">
+<title>jk-terminal | Linux systems &amp; networking</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2320332c'/%3E%3Cpath d='M7 10l7 6-7 6' fill='none' stroke='%23e8e2d2' stroke-width='3'/%3E%3Cpath d='M18 22h7' stroke='%23e8e2d2' stroke-width='3'/%3E%3C/svg%3E">
 <style>
   :root {
     --paper: #f7f5f0;
-    --ink: #23322d;
-    --muted: #51615a;
-    --line: #d1d7ce;
-    --green: #22563e;
-    --green-dark: #183d30;
-    --wash: #e8ede4;
-    --white: #fffdf8;
-    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --card: #fffefa;
+    --ink: #20332c;
+    --muted: #495c54;
+    --green: #205b44;
+    --line: #cbd3cb;
+    --wash: #eaf0e9;
     --mono: ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+    --serif: Georgia, "Liberation Serif", "Times New Roman", serif;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
-    margin: 0; background: var(--paper); color: var(--ink);
-    font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6;
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow-wrap: anywhere;
   }
-  .wrap { width: min(100% - 3rem, 69rem); margin: 0 auto; }
-  a { color: var(--green); text-underline-offset: .22em; }
-  a:hover { color: var(--green-dark); }
-  a:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
-  code { font-family: var(--mono); }
-  .skip { position: absolute; top: 0; left: -100%; padding: .75rem 1rem; background: var(--white); z-index: 5; }
-  .skip:focus { left: .75rem; top: .75rem; }
+  .wrap { width: min(100% - 2rem, 67rem); margin-inline: auto; }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--green);
+    font-weight: 600;
+    text-underline-offset: .24em;
+  }
+  a:hover { text-decoration-thickness: 2px; color: var(--ink); }
+  a:focus-visible, .table-scroll:focus-visible { outline: 3px solid #1855ac; outline-offset: 3px; }
+  [id] { scroll-margin-top: 1rem; }
+  .skip { position: absolute; left: 1rem; top: 1rem; padding: .5rem 1rem; background: var(--card); }
+  .skip:not(:focus) { transform: translateY(-160%); }
+  header, footer, nav, .links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+  header, footer { padding-block: .75rem; font-size: .94rem; }
   header { border-bottom: 1px solid var(--line); }
-  .header-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
-  .brand { font-family: var(--mono); font-weight: 650; letter-spacing: -.035em; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
-  .brand::before { content: "> "; color: var(--green); }
-  nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .35rem; }
-  nav a { text-decoration: none; font-size: .9rem; color: var(--muted); }
-  nav a:hover { text-decoration: underline; }
-  h1, h2, h3, p { margin-top: 0; }
-  h1, h2, h3 { line-height: 1.15; }
-  h1 { font-size: clamp(2.05rem, 4.6vw, 3.25rem); letter-spacing: -.055em; font-weight: 650; max-width: 14ch; margin-bottom: 1.4rem; text-wrap: balance; }
-  h2 { font-size: clamp(1.65rem, 2.75vw, 2.3rem); font-weight: 640; letter-spacing: -.035em; margin-bottom: .65rem; }
-  h3 { font-size: clamp(1.45rem, 2.1vw, 1.75rem); font-weight: 640; letter-spacing: -.025em; margin-bottom: .7rem; text-wrap: balance; }
-  .eyebrow { font-family: var(--mono); font-size: .77rem; color: var(--green); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1.25rem; }
-  .hero { padding: 5rem 0 4rem; }
-  .hero-layout { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,.7fr); gap: clamp(2rem, 7vw, 6rem); align-items: end; }
-  .lede { font-size: clamp(1.05rem, 1.4vw, 1.21rem); max-width: 49ch; color: var(--muted); margin-bottom: 1.7rem; }
-  .hero-links { display: flex; gap: .9rem 1.45rem; flex-wrap: wrap; align-items: center; }
-  .primary-link { display: inline-block; background: var(--green-dark); color: var(--white); text-decoration: none; padding: .65rem 1rem; border-radius: .16rem; font-weight: 600; font-size: .92rem; }
-  .primary-link:hover { color: var(--white); background: var(--green); }
-  .secondary-link { font-size: .92rem; font-weight: 600; }
-  .evidence { border-top: 2px solid var(--green-dark); border-bottom: 1px solid var(--line); padding: 1.2rem 0 0; }
-  .evidence h2 { font-size: .82rem; font-family: var(--mono); letter-spacing: .045em; color: var(--muted); text-transform: uppercase; margin-bottom: .45rem; }
-  .evidence dl { margin: 0; }
-  .evidence .entry { display: grid; grid-template-columns: 5.1rem 1fr; align-items: baseline; gap: 1rem; padding: .85rem 0; }
-  .evidence .entry + .entry { border-top: 1px solid var(--line); }
-  .evidence dt { margin: 0; font-family: var(--mono); font-size: 1.6rem; color: var(--green-dark); font-weight: 650; letter-spacing: -.055em; line-height: 1; }
-  .evidence dd { margin: 0; font-size: .91rem; color: var(--muted); line-height: 1.45; }
-  section[id] { scroll-margin-top: 1.25rem; }
-  #projects { padding: 3rem 0 4rem; border-top: 1px solid var(--line); }
-  .section-intro { color: var(--muted); max-width: 60ch; margin: 0 0 2.1rem; }
-  .project { display: grid; grid-template-columns: 3rem minmax(0,1.1fr) minmax(0,.8fr); gap: 1.25rem clamp(1.5rem,4vw,3.5rem); padding: 2rem 0; border-top: 1px solid var(--line); }
-  .project:last-of-type { border-bottom: 1px solid var(--line); }
-  .project-number { color: var(--green); font-family: var(--mono); font-size: .88rem; padding-top: .34rem; }
-  .project-description { color: var(--muted); max-width: 58ch; margin-bottom: 0; }
-  .project-evidence { padding-left: 1.35rem; border-left: 2px solid var(--line); }
-  .project-evidence dl { margin: 0; }
-  .project-evidence dt { margin: 0 0 .3rem; font-family: var(--mono); font-size: .74rem; font-weight: 650; color: var(--green); letter-spacing: .075em; text-transform: uppercase; }
-  .project-evidence dd { margin: 0 0 1rem; font-size: .91rem; line-height: 1.5; color: var(--ink); }
-  .project-evidence dd:last-child { margin-bottom: 0; color: var(--muted); }
-  .status-line { font-family: var(--mono); color: var(--green); font-size: .78rem; margin-bottom: .7rem; }
-  .repository-note { font-size: .91rem; color: var(--muted); margin: 1.25rem 0 0; max-width: 70ch; }
-  #practice { background: var(--wash); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 3.5rem 0; }
-  .practice-layout { display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1.38fr); gap: 2rem 4rem; }
-  .practice-layout .section-intro { margin-bottom: 0; }
-  .skills { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.8rem 2rem; margin: 0; }
-  .skills dt { font-weight: 650; color: var(--ink); margin-bottom: .35rem; }
-  .skills dd { margin: 0; font-size: .94rem; color: var(--muted); }
-  #method { padding: 3.5rem 0; }
-  .method-layout { display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1.38fr); gap: 2rem 4rem; }
-  .method-body p { color: var(--muted); max-width: 65ch; margin-bottom: 1rem; }
-  .method-body p:last-child { margin-bottom: 0; }
-  footer { border-top: 1px solid var(--line); padding: 1.55rem 0; font-size: .87rem; color: var(--muted); }
-  .footer-inner { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .6rem 2rem; }
-  footer p { margin: 0; }
-  @media (max-width: 52rem) {
-    .hero { padding: 3.5rem 0 3rem; }
-    .hero-layout, .practice-layout, .method-layout { grid-template-columns: minmax(0,1fr); gap: 2rem; }
-    .evidence { max-width: 37rem; }
-    .project { grid-template-columns: 2rem minmax(0,1fr); gap: .7rem 1rem; }
-    .project-evidence { grid-column: 2; margin-top: .3rem; }
+  .brand { gap: .65rem; color: var(--ink); font: bold 1.05rem var(--mono); letter-spacing: -.04em; }
+  .brand svg { width: 1.7rem; height: 1.7rem; }
+  nav a { color: var(--ink); }
+  nav a:not(:hover), .brand:not(:hover) { text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+  .intro { padding-block: clamp(2rem, 4vw, 3.75rem); }
+  h1 {
+    font: normal clamp(2.5rem, 6vw, 4.6rem)/1.06 var(--serif);
+    letter-spacing: -.045em;
   }
-  @media (max-width: 34rem) {
-    .wrap { width: calc(100% - 2rem); }
-    .header-inner { padding-block: .85rem; }
-    nav { column-gap: 1rem; }
-    nav a { font-size: .86rem; }
-    .hero { padding: 2.7rem 0 2.6rem; }
-    h1 { margin-bottom: 1rem; }
-    #projects { padding: 2.4rem 0 3rem; }
-    .project { padding: 1.6rem 0; grid-template-columns: 1.5rem minmax(0,1fr); gap: .65rem .8rem; }
-    .project-number { font-size: .77rem; }
-    .project-evidence { padding-left: .85rem; }
-    .skills { grid-template-columns: minmax(0,1fr); gap: 1.2rem; }
-    #practice, #method { padding: 2.7rem 0; }
+  .intro p {
+    color: var(--muted);
+    max-width: 58ch;
+    margin-top: 1rem;
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    text-wrap: pretty;
+  }
+  h2 { font-size: 1.18rem; letter-spacing: -.025em; }
+  #projects h2 { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; }
+  #projects h2::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+  .labs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  article {
+    padding: clamp(1rem, 2.4vw, 2rem);
+    padding-bottom: clamp(1.25rem, 2vw, 1.75rem);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--green);
+  }
+  h3 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); letter-spacing: -.035em; }
+  article p { margin-top: .85rem; color: var(--muted); }
+  strong { color: var(--ink); }
+  code { font: .94em var(--mono); }
+  .table-scroll { overflow-x: auto; scroll-margin: .5rem; margin: 1.35rem 0 .4rem; }
+  table {
+    border-collapse: collapse;
+    overflow-wrap: break-word;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+    font-size: .93rem;
+    line-height: 1.35;
+  }
+  th, td { padding: .56rem .5rem; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child { text-align: left; }
+  thead { background: var(--wash); color: var(--green); }
+  thead th { font-weight: 650; }
+  tbody th { font-weight: 450; }
+  .links { margin-top: .25rem; font-size: .94rem; justify-content: flex-start; }
+  .links a { gap: .45em; }
+  .links a::after {
+    content: "";
+    width: .75em; height: .75em;
+    background: currentColor;
+    clip-path: polygon(0 88%, 71% 17%, 13% 17%, 13% 0, 100% 0, 100% 87%, 83% 87%, 83% 29%, 12% 100%);
+  }
+  .links + p { margin-top: .35rem; }
+  #practice { margin-block: clamp(2rem, 4vw, 3.5rem); display: grid; gap: 1rem; }
+  #practice p { max-width: 72ch; color: var(--muted); }
+  #practice p + p { margin-top: .7rem; }
+  footer { color: var(--muted); border-top: 1px solid var(--line); }
+  @media (max-width: 23rem) {
+    .links { column-gap: .9rem; font-size: .875rem; }
+  }
+  @media (min-width: 56rem) {
+    .wrap { width: min(100% - 5rem, 67rem); }
+    .labs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #practice { grid-template-columns: 1fr 3fr; }
+  }
+  @media (max-width: 26rem) {
+    nav { column-gap: .85rem; }
+    header { column-gap: .5rem; }
+    .brand { font-size: .94rem; gap: .4rem; }
+    .brand svg { width: 1.4rem; height: 1.4rem; }
+    th, td { padding-inline: .3rem; }
+    table { font-size: .875rem; }
+  }
+  @media (max-width: 18rem) {
+    .wrap { width: 90%; }
+    article { padding-inline: 5vw; }
+    h1 { font-size: clamp(2rem, 21vw, 2.5rem); }
   }
   @media print {
-    body { background: #fff; color: #111; }
-    nav, .hero-links, .skip { display: none; }
-    .wrap { width: 100%; }
-    .project { break-inside: avoid; }
+    body { background: white; color: black; }
+    nav, footer, .skip { display: none; }
+    article { break-inside: avoid; }
   }
 </style>
 </head>
-<body>
+<body class="wrap" id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header>
-  <div class="wrap header-inner">
-    <a class="brand" href="/">jk-terminal</a>
-    <nav aria-label="Main navigation">
-      <a href="#projects">Projects</a>
-      <a href="#practice">Practice</a>
-      <a href="#method">Method</a>
-      <a href="https://github.com/jk-terminal" rel="noopener noreferrer">GitHub</a>
-    </nav>
-  </div>
+  <a class="brand" href="#top">
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="4" fill="currentColor"/>
+      <path d="M7 10l7 6-7 6M18 22h7" stroke="#f7f5f0" stroke-width="3"/>
+    </svg>
+    jk-terminal
+  </a>
+  <nav aria-label="Main">
+    <a href="#projects">Projects</a>
+    <a href="#method">Method</a>
+  </nav>
 </header>
-<main id="main">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-layout">
-      <div>
-        <p class="eyebrow">Systems &amp; infrastructure</p>
-        <h1 id="hero-title">Linux infrastructure. Verified in practice.</h1>
-        <p class="lede">I study computer systems networking and build projects around dependable remote access, recoverable storage and AI-assisted automation. The emphasis is on tests, documented decisions and evidence.</p>
-        <div class="hero-links">
-          <a class="primary-link" href="#projects">Explore project work</a>
-          <a class="secondary-link" href="https://github.com/jk-terminal" rel="noopener noreferrer">GitHub profile</a>
+<main id="main" tabindex="-1">
+  <div class="intro">
+    <h1>Linux systems &amp; networking</h1>
+    <p>I build small labs to test how OpenSSH controls access and what its logs reveal about each connection.</p>
+  </div>
+
+  <section id="projects" aria-labelledby="projects-title">
+    <h2 id="projects-title">Selected projects</h2>
+    <div class="labs">
+      <article aria-labelledby="ssh-title">
+        <h3 id="ssh-title">Private Linux SSH lab</h3>
+        <div class="links">
+          <a href="https://github.com/jk-terminal/private-linux-ssh-lab" aria-label="SSH lab GitHub repository">GitHub repository</a>
+          <a href="https://github.com/jk-terminal/private-linux-ssh-lab/blob/f4726dd6f4e692afec1ac6a5f54c3cc21a6d8c0e/lab/README.md" aria-label="SSH test record on GitHub">Test record</a>
         </div>
-      </div>
-      <aside class="evidence" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">Selected results · December 2026</h2>
-        <dl>
-          <div class="entry"><dt>28</dt><dd>Tests passed in the standalone MCP lab</dd></div>
-          <div class="entry"><dt>4</dt><dd>Authenticated private SSH routes demonstrated</dd></div>
-          <div class="entry"><dt>13/13</dt><dd>Selected encrypted replicas independently verified</dd></div>
-        </dl>
-      </aside>
+        <p>A valid SSH configuration can still violate a key-only, loopback policy. My Python checker inspects the effective settings from <code>sshd -T</code> before the server starts.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="SSH policy comparison">
+          <table aria-label="OpenSSH configuration checks">
+            <thead>
+              <tr><th scope="col">Change</th><th scope="col">Syntax</th><th scope="col">Policy</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Wildcard listener</th><td>Pass</td><td>Refused</td></tr>
+              <tr><th scope="row">Password directive on</th><td>Pass</td><td>Refused</td></tr>
+              <tr><th scope="row">Forwarding enabled</th><td>Pass</td><td>Refused</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Runtime check.</strong> With the approved configuration, OpenSSH accepted the expected key, rejected an unknown key and denied local and remote forwarding.</p>
+        <p><strong>Scope.</strong> The Debian test ran on loopback only. In a separate field test, I verified four SSH routes linking two Fedora hosts and a mobile client.</p>
+      </article>
+
+      <article aria-labelledby="mcp-title">
+        <h3 id="mcp-title">MCP log triage lab</h3>
+        <div class="links">
+          <a href="https://github.com/jk-terminal/mcp-log-triage-lab" aria-label="MCP lab GitHub repository">GitHub repository</a>
+          <a href="https://github.com/jk-terminal/mcp-log-triage-lab/blob/3f45c083bd4a79587b90bfae097256c721b71ded/docs/LIVE_LAB.md" aria-label="MCP test record on GitHub">Test record</a>
+        </div>
+        <p>I built a read-only Model Context Protocol (MCP) tool to return traceable SSH log entries. I checked its answers against <code>grep</code>/<code>awk</code> and a separate Python filter.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Log tool comparison">
+          <table aria-label="OpenSSH authentication results by tool">
+            <thead>
+              <tr><th scope="col">Event</th><th scope="col">CLI</th><th scope="col">Python</th><th scope="col">MCP</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Key rejected</th><td>3</td><td>3</td><td>3</td></tr>
+              <tr><th scope="row">Key accepted</th><td>1</td><td>1</td><td>1</td></tr>
+              <tr><th scope="row">Same source</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Result.</strong> All 28 tests passed. The MCP session took longer in this run, but all four citations matched the normalized records.</p>
+        <p><strong>Scope.</strong> The test used selected lines from a disposable OpenSSH server’s error output. Native <code>journald</code> capture remains untested.</p>
+      </article>
     </div>
   </section>
 
-  <section id="projects">
-    <div class="wrap">
-      <p class="eyebrow">Project work</p>
-      <h2>Three engineering case studies</h2>
-      <p class="section-intro">Each project has an observed result and a defined boundary. Reviewed reproducible public labs are linked below.</p>
-
-      <article class="project">
-        <div class="project-number" aria-hidden="true">01</div>
-        <div>
-          <p class="status-line">Standalone lab verified</p>
-          <h3><a href="https://github.com/jk-terminal/mcp-log-triage-lab" rel="noopener noreferrer">MCP security log triage lab</a></h3>
-          <p class="project-description">A controlled Model Context Protocol workflow for structured SSH-log analysis. An isolated loopback-only OpenSSH fixture produced three wrong-key failures and one accepted authorized key. Conventional grep/awk and an independent Python baseline agreed with the MCP answers to three predefined questions. MCP was slower; its value was bounded, minimized, shareable structured evidence.</p>
-        </div>
-        <div class="project-evidence">
-          <dl>
-            <dt>Verified</dt>
-            <dd>28 tests passed, including field-guard mutation coverage. Four normalized event rows and their citations independently verified.</dd>
-            <dt>Still to prove</dt>
-            <dd>Native journald capture and production deployment have not been demonstrated; broader bridge evaluation remains separate.</dd>
-          </dl>
-        </div>
-      </article>
-
-      <article class="project">
-        <div class="project-number" aria-hidden="true">02</div>
-        <div>
-          <p class="status-line">Core connectivity verified</p>
-          <h3><a href="https://github.com/jk-terminal/private-linux-ssh-lab">Private Linux SSH lab</a></h3>
-          <p class="project-description">Private remote access across two Fedora endpoints and a mobile client, using authenticated transport and native operating-system security controls without requiring public-facing SSH port forwarding.</p>
-        </div>
-        <div class="project-evidence">
-          <dl>
-            <dt>Verified</dt>
-            <dd>Four authenticated client routes, cellular reconnect and service recovery after a destination reboot.</dd>
-            <dt>Still to prove</dt>
-            <dd>Full outage behavior and isolated disposable Fedora reproduction.</dd>
-          </dl>
-        </div>
-      </article>
-
-      <article class="project">
-        <div class="project-number" aria-hidden="true">03</div>
-        <div>
-          <p class="status-line">Selected replica batch verified</p>
-          <h3>Encrypted recovery verification</h3>
-          <p class="project-description">An encrypted archive workflow that separates transfer completion, independent readback, SHA-256 integrity verification and recovery testing before any authorized storage cleanup.</p>
-        </div>
-        <div class="project-evidence">
-          <dl>
-            <dt>Verified</dt>
-            <dd>13 of 13 selected archive replicas, about 300 GB; both destinations independently verified.</dd>
-            <dt>Still to prove</dt>
-            <dd>Remaining archive migrations and additional cold-restoration tests. This is not a complete recovery claim.</dd>
-          </dl>
-        </div>
-      </article>
-      <p class="repository-note">Links identify reviewed public releases; remaining unlinked projects are not yet published. Private infrastructure details are deliberately omitted.</p>
-    </div>
-  </section>
-
-  <section id="practice">
-    <div class="wrap practice-layout">
-      <div>
-        <p class="eyebrow">Technical practice</p>
-        <h2>Core areas</h2>
-        <p class="section-intro">Skills developed through systems work, coursework and reproducible lab experiments.</p>
-      </div>
-      <dl class="skills">
-        <div><dt>Linux administration</dt><dd>Fedora, systemd, SELinux, packages and service troubleshooting.</dd></div>
-        <div><dt>Networking</dt><dd>TCP/IP, subnetting, SSH, VPN-based connectivity and host firewalls.</dd></div>
-        <div><dt>Automation</dt><dd>Bash, Python, input validation, deterministic checks and Git workflows.</dd></div>
-        <div><dt>Infrastructure</dt><dd>Encrypted backups, restore verification, observability and infrastructure as code.</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section id="method">
-    <div class="wrap method-layout">
-      <div>
-        <p class="eyebrow">Working method</p>
-        <h2>Show the evidence.</h2>
-      </div>
-      <div class="method-body">
-        <p>I use clear acceptance criteria, scoped tests, change review and documented failure states. I want to know not just whether a command ran, but what happened, why the result is trustworthy and what remains untested.</p>
-        <p>AI tools assist with implementation drafts, diagnostics and independent review. Proposed behavior is distinguished from observed results, and public demonstrations use synthetic or sanitized materials.</p>
-      </div>
+  <section id="practice" aria-labelledby="method">
+    <h2 id="method">How I test</h2>
+    <div>
+      <p>I test both sides of an SSH connection. With a mismatched host key pinned, the client stopped before authentication. I checked the server log to confirm that no new key attempt reached it.</p>
+      <p>I use AI tools for drafting and review. The checks rely on OpenSSH behavior and independent log filters.</p>
     </div>
   </section>
 </main>
 <footer>
-  <div class="wrap footer-inner">
-    <p>jk-terminal · Linux systems and infrastructure</p>
-    <p>Plain HTML and CSS. No scripts, tracking or external assets.</p>
-  </div>
+  <p>jk-terminal</p>
+  <a href="#top">Back to top <span aria-hidden="true">&nbsp;↑</span></a>
 </footer>
 </body>
 </html>
